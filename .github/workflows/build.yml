@@ -1,0 +1,35 @@
+name: build
+on: [push, workflow_dispatch]
+
+jobs:
+  pkg:
+    runs-on: ubuntu-latest
+    container: ubuntu:20.04
+    env:
+      DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
+      OO_PS4_TOOLCHAIN: /opt/OpenOrbis/PS4Toolchain
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update
+          apt-get install -y ca-certificates curl make clang-12 lld-12 libicu66 libssl1.1
+
+      - name: Download OpenOrbis
+        run: |
+          curl -fL https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz | tar xz -C /opt
+
+      - name: Build sample
+        run: |
+          export PATH=/usr/lib/llvm-12/bin:$PATH
+          cd $OO_PS4_TOOLCHAIN/samples/hello_world
+          make
+          mkdir -p $GITHUB_WORKSPACE/out
+          cp *.pkg $GITHUB_WORKSPACE/out/
+
+      - name: Check PKG
+        run: $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core pkg_validate out/*.pkg
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: test-pkg
+          path: out/*.pkg
