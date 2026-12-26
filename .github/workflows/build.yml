@@ -33,3 +33,9 @@ jobs:
         with:
           name: test-pkg
           path: out/*.pkg
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdk-files
+          path: |
+            /opt/OpenOrbis/PS4Toolchain/include
+            /opt/OpenOrbis/PS4Toolchain/samples
