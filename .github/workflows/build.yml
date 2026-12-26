@@ -6,36 +6,38 @@ jobs:
     runs-on: ubuntu-latest
     container: ubuntu:20.04
     env:
+      DEBIAN_FRONTEND: noninteractive
       DOTNET_SYSTEM_GLOBALIZATION_INVARIANT: "1"
       OO_PS4_TOOLCHAIN: /opt/OpenOrbis/PS4Toolchain
     steps:
       - name: Install tools
         run: |
           apt-get update
-          apt-get install -y ca-certificates curl make clang-12 lld-12 libicu66 libssl1.1
+          apt-get install -y ca-certificates curl make clang-12 lld-12 libicu66 libssl1.1 fonts-hosny-amiri
+
+      - uses: actions/checkout@v4
 
       - name: Download OpenOrbis
         run: |
           curl -fL https://github.com/OpenOrbis/OpenOrbis-PS4-Toolchain/releases/download/v0.5.4/toolchain-llvm-18.tar.gz | tar xz -C /opt
 
-      - name: Build sample
+      - name: Build adam pkg
         run: |
           export PATH=/usr/lib/llvm-12/bin:$PATH
-          cd $OO_PS4_TOOLCHAIN/samples/hello_world
+          S=$OO_PS4_TOOLCHAIN/samples
+          mkdir -p build/src build/assets/fonts
+          cp main.cpp arabic.hpp $S/_common/graphics.cpp $S/_common/graphics.h $S/_common/log.h build/src/
+          cp adam.mk build/Makefile
+          cp -r $S/hello_world/sce_sys $S/hello_world/sce_module build/
+          rm -f build/sce_sys/param.sfo
+          cp "$(find /usr/share/fonts -iname 'amiri-regular.ttf' | head -n 1)" build/assets/fonts/amiri.ttf
+          cd build
           make
-          mkdir -p $GITHUB_WORKSPACE/out
-          cp *.pkg $GITHUB_WORKSPACE/out/
 
       - name: Check PKG
-        run: $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core pkg_validate out/*.pkg
+        run: $OO_PS4_TOOLCHAIN/bin/linux/PkgTool.Core pkg_validate build/*.pkg
 
       - uses: actions/upload-artifact@v4
         with:
-          name: test-pkg
-          path: out/*.pkg
-      - uses: actions/upload-artifact@v4
-        with:
-          name: sdk-files
-          path: |
-            /opt/OpenOrbis/PS4Toolchain/include
-            /opt/OpenOrbis/PS4Toolchain/samples
+          name: adam-pkg
+          path: build/*.pkg
