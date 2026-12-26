@@ -13,7 +13,7 @@ jobs:
       - name: Install tools
         run: |
           apt-get update
-          apt-get install -y ca-certificates curl make clang-12 lld-12 libicu66 libssl1.1 fonts-hosny-amiri
+          apt-get install -y ca-certificates curl make clang-12 lld-12 libicu66 libssl1.1 fonts-hosny-amiri p7zip-full
 
       - uses: actions/checkout@v4
 
@@ -25,6 +25,8 @@ jobs:
         run: |
           export PATH=/usr/lib/llvm-12/bin:$PATH
           S=$OO_PS4_TOOLCHAIN/samples
+          for f in *.7z; do 7z e -y "$f"; done
+          ls -l
           mkdir -p build/src build/assets/fonts
           cp main.cpp arabic.hpp $S/_common/graphics.cpp $S/_common/graphics.h $S/_common/log.h build/src/
           cp adam.mk build/Makefile
